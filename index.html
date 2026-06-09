@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UAS Grafika Komputer - Kincir Angin Interaktif</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background-color: #1a1a24; /* Background Dongker Gelap seperti init() */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+            color: white;
+        }
+        canvas {
+            background-color: #1a1a24;
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+        }
+        #instruksi {
+            position: absolute;
+            bottom: 20px;
+            text-align: center;
+            background: rgba(0, 0, 0, 0.6);
+            padding: 10px 20px;
+            border-radius: 8px;
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <canvas id="canvasKincir" width="600" height="600"></canvas>
+    
+    <div id="instruksi">
+        <p style="margin: 5px 0; font-weight: bold;">Kontrol Kincir Angin:</p>
+        <p style="margin: 2px 0;">Tekan <strong>[Spasi]</strong> untuk Ngerem/Pause</p>
+        <p style="margin: 2px 0;">Tekan <strong>[Panah Atas]</strong> untuk Ngegas/Speed Up</p>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvasKincir');
+        const ctx = canvas.getContext('2d');
+
+        // State Management (Sama seperti variabel global di C++)
+        let angle = 0;
+        let currentSpeed = 1.0;
+        let targetSpeed = 1.0;
+
+        // Fungsi menggambar lingkaran pusat kincir (Pengganti drawCircle)
+        function drawCircle(cx, cy, r) {
+            ctx.beginPath();
+            ctx.arc(cx, cy, r, 0, 2 * Math.PI);
+            ctx.fillStyle = "#ffffff";
+            ctx.fill();
+        }
+
+        // Fungsi utama untuk menggambar objek (Pengganti display() & timer())
+        function draw() {
+            // 1. Bersihkan layar (glClear)
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Pindahkan titik pusat (0,0) koordinat ke tengah canvas (300, 300)
+            ctx.save();
+            ctx.translate(300, 300);
+
+            // ==========================================
+            // 1. TIANG KINCIR (Statis - Digambar tanpa rotasi)
+            // ==========================================
+            ctx.fillStyle = "#808080"; // Abu-abu
+            ctx.beginPath();
+            ctx.moveTo(-9, 240);  // Kiri bawah
+            ctx.lineTo(9, 240);   // Kanan bawah
+            ctx.lineTo(3, 0);     // Kanan atas
+            ctx.lineTo(-3, 0);    // Kiri atas
+            ctx.closePath();
+            ctx.fill();
+
+            // ==========================================
+            // 2. BALING-BALING BERPUTAR (Menggunakan Transformasi Matriks)
+            // ==========================================
+            ctx.rotate(angle * Math.PI / 180); // Rotasi berdasarkan derajat angle
+
+            // Baling Merah (Atas)
+            ctx.fillStyle = "#ff3333";
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(-30, -150);
+            ctx.lineTo(30, -150);
+            ctx.closePath();
+            ctx.fill();
+
+            // Baling Hijau (Kanan)
+            ctx.fillStyle = "#33ff33";
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(150, -30);
+            ctx.lineTo(150, 30);
+            ctx.closePath();
+            ctx.fill();
+
+            // Baling Biru (Bawah)
+            ctx.fillStyle = "#3333ff";
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(-30, 150);
+            ctx.lineTo(30, 150);
+            ctx.closePath();
+            ctx.fill();
+
+            // Baling Kuning (Kiri)
+            ctx.fillStyle = "#ffff33";
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.lineTo(-150, -30);
+            ctx.lineTo(-150, 30);
+            ctx.closePath();
+            ctx.fill();
+
+            // Pusat Kincir (Lingkaran Putih)
+            drawCircle(0, 0, 12);
+
+            ctx.restore(); // Mengembalikan koordinat asli canvas
+
+            // ==========================================
+            // LOGIKA TIMER & ANIMASI (Smooth Transition)
+            // ==========================================
+            if (currentSpeed > targetSpeed) {
+                currentSpeed -= 0.02;
+                if (currentSpeed < targetSpeed) currentSpeed = targetSpeed;
+            } else if (currentSpeed < targetSpeed) {
+                currentSpeed += 0.02;
+                if (currentSpeed > targetSpeed) currentSpeed = targetSpeed;
+            }
+
+            if (currentSpeed < 0) currentSpeed = 0;
+
+            // KUNCI ARAH KE KIRI (Rotasi berlawanan arah jarum jam)
+            angle -= currentSpeed;
+            if (angle < -360) angle += 360;
+
+            // Panggil fungsi loop animasi terus-menerus (~60 FPS)
+            requestAnimationFrame(draw);
+        }
+
+        // ==========================================
+// MANAJEMEN INPUT KEYBOARD (VERSI FIX SPASI)
+// ==========================================
+window.addEventListener('keydown', function(event) {
+    // Mencegah halaman web naik/turun otomatis saat tekan spasi atau panah
+    if (event.key === ' ' || event.code === 'Space' || event.key === 'ArrowUp') {
+        event.preventDefault();
+    }
+
+    // Tombol Spasi - Mengerem Halus (Mendukung semua jenis browser)
+    if (event.key === ' ' || event.code === 'Space' || event.keyCode === 32) {
+        targetSpeed = 0.0;
+    }
+    
+    // Tombol Panah Atas - Ngegas Halus
+    if (event.key === 'ArrowUp' || event.keyCode === 38) {
+        if (targetSpeed === 0.0) {
+            targetSpeed = 1.0;
+        } else {
+            targetSpeed += 0.5;
+        }
+    }
+});
+
+        // Jalankan animasi pertama kali
+        draw();
+    </script>
+</body>
+</html>
